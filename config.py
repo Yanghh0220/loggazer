@@ -33,10 +33,11 @@ def _get_secret(key: str, default=None):
         value = st.secrets[key]
         # Streamlit Secrets 的值可能是 TOML 类型，统一转字符串
         return str(value) if value is not None else default
-    except (KeyError, FileNotFoundError, TypeError):
+    except (KeyError, FileNotFoundError, TypeError, ImportError):
         # KeyError: key 不存在于 secrets 中
         # FileNotFoundError: 没有 .streamlit/secrets.toml（本地开发正常情况）
         # TypeError: st.secrets 还未初始化
+        # ImportError: 未安装 streamlit（纯后端/CLI/测试环境）
         return os.getenv(key, default)
 
 
@@ -106,6 +107,25 @@ CACHE_QDRANT_PATH = _get_secret("CACHE_QDRANT_PATH", "")
 
 # Embedding 模型名称
 CACHE_EMBEDDING_MODEL = _get_secret("CACHE_EMBEDDING_MODEL", "all-MiniLM-L6-v2")
+
+# ============================================
+# RAG 知识库配置（日志知识库检索 + 诊断 Agent）
+# ============================================
+
+# 知识库总开关（默认开启；关闭后诊断 Agent 以纯 LLM 模式运行）
+RAG_KB_ENABLED = _get_secret("RAG_KB_ENABLED", "true").lower() == "true"
+
+# 知识库 Qdrant 存储路径，空字符串 = 内存模式（重启丢失，动态添加的条目建议配持久化路径）
+RAG_KB_QDRANT_PATH = _get_secret("RAG_KB_QDRANT_PATH", ".cache/kb_qdrant")
+
+# 种子知识文件路径（JSON 数组，每条为 KnowledgeEntry 字段）
+RAG_KB_SEED_PATH = _get_secret("RAG_KB_SEED_PATH", "knowledge/seed_knowledge.json")
+
+# 每次检索返回的知识条目数
+RAG_KB_TOP_K = int(_get_secret("RAG_KB_TOP_K", "3"))
+
+# 诊断 Agent 首轮检索之外的最大补充检索轮数
+RAG_MAX_RETRIEVAL_ROUNDS = int(_get_secret("RAG_MAX_RETRIEVAL_ROUNDS", "2"))
 
 # ============================================
 # 性能优化参数 (P0/P1/P2 优化阶段)

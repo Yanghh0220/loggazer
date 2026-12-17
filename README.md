@@ -248,6 +248,28 @@ CACHE_EMBEDDING_MODEL=all-MiniLM-L6-v2  # Embedding 模型
 
 ---
 
+## 🔎 RAG 诊断 Agent（日志知识库检索 + LangGraph 编排）
+
+在语义缓存之上，LogGazer 提供 RAG 诊断模块：**日志知识库向量检索 → LangGraph 诊断 Agent → 安全校验后的诊断报告**。
+
+```
+日志 → 知识库混合检索（向量 0.7 + 关键词 0.3）→ LLM 诊断（可按需补充检索 ≤2 轮）
+     → 命令安全校验 → DiagnosisReport（含知识引用与根因概率分布）
+```
+
+- 内置 18 条种子运维知识（npm/pip/Docker/MySQL/Nginx/Java/Git/GitHub Actions/系统类），JSON 直接扩充
+- 降级链完整：知识库不可用 → 纯 LLM；LLM 失败 → 主分析链路；任何情况都有可用报告
+- 危险命令不重试生成，直接标记 + 人工审查警告
+
+```bash
+python rag_cli.py search "npm ERESOLVE could not resolve dependency"   # 检索知识库（无需 API Key）
+python rag_cli.py diagnose error.log                                   # 诊断日志文件（需 API Key）
+```
+
+详见 [docs/RAG_MODULE.md](docs/RAG_MODULE.md)。
+
+---
+
 ## ⚡ 性能优化 (v1.2)
 
 LogGazer 经过三轮系统性能优化（P0/P1/P2），显著提升用户体验和系统效率。

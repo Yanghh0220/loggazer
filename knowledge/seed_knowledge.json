@@ -1,0 +1,313 @@
+[
+  {
+    "id": "npm-eresolve-peer-conflict",
+    "title": "npm ERESOLVE 依赖冲突",
+    "platform": "npm",
+    "symptom_text": "npm install 报错 ERESOLVE could not resolve dependency peer dep 冲突 版本不兼容",
+    "error_patterns": ["ERESOLVE", "could not resolve dependency", "peer dep"],
+    "diagnosis": "npm 7+ 默认严格校验 peer dependency，依赖树中两个包对同一 peer 声明了不兼容的版本范围，导致解析失败。",
+    "root_cause_hints": [
+      "主依赖与测试库（如 @testing-library/react 与 react 17）版本不匹配",
+      "package-lock.json 过期，锁定了旧的 peer 关系",
+      "依赖声明使用了过紧的版本范围"
+    ],
+    "fix_suggestions": [
+      {"title": "跳过 peer 校验安装", "description": "临时绕过 peer dependency 严格检查", "command": "npm install --legacy-peer-deps"},
+      {"title": "强制安装", "description": "强制按 package.json 安装，可能引入不兼容版本，装完需自测", "command": "npm install --force"},
+      {"title": "升级冲突包到兼容版本", "description": "查看 peer 要求，升级主库或插件到相互兼容的版本", "command": "npm ls <冲突包名>"}
+    ],
+    "debug_commands": ["npm ls react", "npm why <包名>"],
+    "prevention": ["统一大版本策略（如全链路 react 18）", "定期 npm outdated 升级", "锁定 lock 文件并随 package.json 同步提交"],
+    "references": ["https://docs.npmjs.com/cli/v9/using-npm/config#legacy-peer-deps"],
+    "tags": ["npm", "依赖管理"]
+  },
+  {
+    "id": "npm-enoent-package-json",
+    "title": "npm ENOENT package.json 缺失",
+    "platform": "npm",
+    "symptom_text": "npm ENOENT no such file or directory open package.json 读不到清单文件",
+    "error_patterns": ["ENOENT", "package.json", "no such file or directory"],
+    "diagnosis": "在错误目录执行了 npm 命令，或 package.json 被误删；npm 找不到清单文件。",
+    "root_cause_hints": ["当前目录不是项目根目录", "package.json 未提交或被 gitignore", "node_modules 损坏导致路径错乱"],
+    "fix_suggestions": [
+      {"title": "进入项目根目录再执行", "description": "确认 package.json 所在目录后重试", "command": "cd <项目根目录> && npm install"},
+      {"title": "重建 node_modules", "description": "清理后重装", "command": "rm -rf node_modules package-lock.json && npm install"}
+    ],
+    "debug_commands": ["ls package.json", "pwd"],
+    "prevention": ["npm 脚本统一从根目录运行", "package.json 必须入库"],
+    "references": [],
+    "tags": ["npm", "文件"]
+  },
+  {
+    "id": "pip-resolution-impossible",
+    "title": "pip 依赖版本冲突 ResolutionImpossible",
+    "platform": "pip",
+    "symptom_text": "pip install 报错 ResolutionImpossible cannot install these requirements 依赖解析失败 版本不兼容",
+    "error_patterns": ["ResolutionImpossible", "resolution-impossible", "These requirements were not", "conflict is caused by"],
+    "diagnosis": "requirements 中多个包对同一依赖声明了互不兼容的版本范围，pip 无法找到共同满足的版本。",
+    "root_cause_hints": ["A 要求 X>=2 而 B 锁死 X<2", "Python 版本过旧导致可用版本集为空", "私有源缺少兼容版本"],
+    "fix_suggestions": [
+      {"title": "放宽冲突包版本约束", "description": "在 requirements.txt 中放开其中一方的版本范围后重试", "command": "pip install --upgrade <冲突包名>"},
+      {"title": "用虚拟环境隔离", "description": "不同项目用独立环境，避免全局版本互相拖累", "command": "python -m venv .venv && .venv/bin/pip install -r requirements.txt"}
+    ],
+    "debug_commands": ["pip install --dry-run -r requirements.txt", "pip show <冲突包>"],
+    "prevention": ["使用 pip-tools / poetry 管理传递依赖", "CI 中提前做依赖解析检查"],
+    "references": [],
+    "tags": ["pip", "依赖管理"]
+  },
+  {
+    "id": "python-module-not-found",
+    "title": "Python ModuleNotFoundError 模块缺失",
+    "platform": "pip",
+    "symptom_text": "ModuleNotFoundError No module named 导入失败 找不到模块 import error",
+    "error_patterns": ["ModuleNotFoundError", "No module named", "ImportError"],
+    "diagnosis": "运行环境与安装环境不一致（装在 A 环境跑在 B 环境），或包确实未安装。",
+    "root_cause_hints": ["多个 Python 版本共存，pip 装到了另一个解释器", "未激活虚拟环境", "包名与 import 名不一致（如 pip 装 pillow，import PIL）"],
+    "fix_suggestions": [
+      {"title": "用当前解释器安装", "description": "保证安装目标就是运行解释器", "command": "python -m pip install <模块名>"},
+      {"title": "确认虚拟环境已激活", "description": "激活后再安装/运行", "command": "source .venv/bin/activate"}
+    ],
+    "debug_commands": ["python -c \"import sys; print(sys.executable)\"", "pip show <模块名>"],
+    "prevention": ["始终用 python -m pip 装依赖", "项目自带 venv 并在 README 说明激活方式"],
+    "references": [],
+    "tags": ["python", "环境"]
+  },
+  {
+    "id": "node-eaddrinuse-port",
+    "title": "Node EADDRINUSE 端口被占用",
+    "platform": "unknown",
+    "symptom_text": "EADDRINUSE address already in use listen 端口占用 启动失败 dev server",
+    "error_patterns": ["EADDRINUSE", "address already in use", "listen EADDRINUSE"],
+    "diagnosis": "目标端口已被其他进程（通常是上一次未退出的 dev server）占用。",
+    "root_cause_hints": ["上次进程未正常退出（Ctrl+C 后仍有子进程）", "多个服务配置了同一端口", "Docker 端口映射冲突"],
+    "fix_suggestions": [
+      {"title": "结束占用进程", "description": "找到并杀掉占用端口的进程", "command": "lsof -i :3000 && kill -9 <PID>"},
+      {"title": "换端口启动", "description": "修改启动端口避开冲突", "command": "PORT=3001 npm run dev"}
+    ],
+    "debug_commands": ["lsof -i :3000", "netstat -ano | findstr 3000"],
+    "prevention": ["dev server 配置端口冲突自动切换", "进程管理器统一启停"],
+    "references": [],
+    "tags": ["node", "网络"]
+  },
+  {
+    "id": "docker-daemon-unavailable",
+    "title": "Docker daemon 不可用",
+    "platform": "docker",
+    "symptom_text": "Cannot connect to the Docker daemon at unix:///var/run/docker.sock Is the docker daemon running 守护进程未启动",
+    "error_patterns": ["Cannot connect to the Docker daemon", "docker.sock", "Is the docker daemon running"],
+    "diagnosis": "docker CLI 联不上守护进程：daemon 未启动、socket 权限不足，或 Docker Desktop 未运行。",
+    "root_cause_hints": ["Docker 服务未启动", "当前用户不在 docker 组", "DOCKER_HOST 指向了错误地址"],
+    "fix_suggestions": [
+      {"title": "启动 docker 服务", "description": "Linux systemd 场景", "command": "systemctl start docker"},
+      {"title": "检查 DOCKER_HOST", "description": "清空错误配置用默认 socket", "command": "unset DOCKER_HOST && docker info"}
+    ],
+    "debug_commands": ["docker info", "systemctl status docker"],
+    "prevention": ["服务设置开机自启 enable docker", "用户加入 docker 组（注意安全权衡）"],
+    "references": [],
+    "tags": ["docker", "环境"]
+  },
+  {
+    "id": "docker-build-failed-apt",
+    "title": "Docker build 阶段 apt-get/network 失败",
+    "platform": "docker",
+    "symptom_text": "docker build failed ERROR: failed to solve apt-get E: Unable to locate package 网络超时 fetch failed 构建失败",
+    "error_patterns": ["failed to solve", "Unable to locate package", "Temporary failure resolving", "build failed"],
+    "diagnosis": "构建期网络不通或源不可达：基础镜像内 apt/pip 源访问失败，常见于 DNS 解析失败或需要走代理。",
+    "root_cause_hints": ["构建机 DNS 配置问题", "内网环境需配代理（build-arg http_proxy）", "apt 源地址失效或镜像过旧未更新索引"],
+    "fix_suggestions": [
+      {"title": "先更新索引再安装", "description": "在 RUN apt-get install 前补一次 update", "command": "docker build --network=host ."},
+      {"title": "构建时注入代理", "description": "走宿主机代理出网", "command": "docker build --build-arg http_proxy=http://host.docker.internal:7890 ."}
+    ],
+    "debug_commands": ["docker run --rm base-image ping -c 2 deb.debian.org"],
+    "prevention": ["Dockerfile 固化 apt update && install 组合", "CI 构建机检查 DNS"],
+    "references": [],
+    "tags": ["docker", "构建"]
+  },
+  {
+    "id": "mysql-conn-refused",
+    "title": "MySQL 连接被拒 2003/1045",
+    "platform": "unknown",
+    "symptom_text": "MySQL Connection refused 2003 Access denied for user 1045 连接失败 数据库拒绝",
+    "error_patterns": ["Connection refused", "Access denied for user", "Can't connect to MySQL server", "1045", "2003"],
+    "diagnosis": "2003 = 网络层连不上（服务未启动/地址端口错/防火墙）；1045 = 认证层被拒（账号密码错/host 未授权）。",
+    "root_cause_hints": ["mysqld 未启动或端口不对", "用户只允许 localhost 连接，远程被拒", "密码错误或密码插件认证方式不匹配"],
+    "fix_suggestions": [
+      {"title": "确认服务与端口", "description": "先通网络再查认证", "command": "systemctl status mysql && mysqladmin -h <host> -P 3306 ping"},
+      {"title": "授权远程访问", "description": "为用户授权来源 host（示例按需替换）", "command": "mysql -e \"GRANT ALL ON db.* TO 'user'@'%' IDENTIFIED BY '***'; FLUSH PRIVILEGES;\""}
+    ],
+    "debug_commands": ["mysqladmin -h <host> ping", "telnet <host> 3306"],
+    "prevention": ["连接串集中配置+健康检查", "最小权限授权"],
+    "references": [],
+    "tags": ["mysql", "数据库"]
+  },
+  {
+    "id": "nginx-502-upstream",
+    "title": "Nginx 502 Bad Gateway 上游不可达",
+    "platform": "unknown",
+    "symptom_text": "nginx 502 Bad Gateway upstream connect error 挂了 反代 后端无响应 504 timeout",
+    "error_patterns": ["502 Bad Gateway", "upstream", "connect() failed", "504 Gateway Time-out"],
+    "diagnosis": "nginx 作为反向代理连不上上游：后端进程挂了、端口错、或处理超时（504）。",
+    "root_cause_hints": ["后端服务崩溃或未启动", "upstream 地址/端口配置错", "后端响应超过 proxy_read_timeout"],
+    "fix_suggestions": [
+      {"title": "重启后端服务", "description": "确认后端进程存活后 nginx 自动恢复", "command": "systemctl restart <后端服务名> && systemctl reload nginx"},
+      {"title": "核对 upstream 配置", "description": "确认 nginx.conf 中 proxy_pass 目标可连通", "command": "nginx -t && curl -I http://127.0.0.1:<上游端口>"}
+    ],
+    "debug_commands": ["tail -n 50 /var/log/nginx/error.log", "curl -I http://127.0.0.1:<上游端口>"],
+    "prevention": ["后端配 systemd 自动重启", "加健康检查探针"],
+    "references": [],
+    "tags": ["nginx", "网络"]
+  },
+  {
+    "id": "java-oom-heap",
+    "title": "Java OutOfMemoryError 内存溢出",
+    "platform": "unknown",
+    "symptom_text": "java.lang.OutOfMemoryError Java heap space GC overhead limit exceeded 内存溢出 OOM 崩溃",
+    "error_patterns": ["OutOfMemoryError", "Java heap space", "GC overhead limit exceeded", "unable to create new native thread"],
+    "diagnosis": "堆内存不足以承载当前对象集合：真实内存泄漏或堆上限（-Xmx）配小了。",
+    "root_cause_hints": ["集合无限增长/缓存无淘汰", "大对象一次性加载（大文件/大查询）", "容器内 -Xmx 与 cgroup 限制不匹配"],
+    "fix_suggestions": [
+      {"title": "调大堆上限", "description": "临时扩容，先恢复服务", "command": "java -Xmx4g -jar app.jar"},
+      {"title": "保留现场再定位", "description": "OOM 时自动 dump，用 MAT 分析泄漏点", "command": "java -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp -jar app.jar"}
+    ],
+    "debug_commands": ["jmap -histo <pid> | head -20", "jstat -gcutil <pid> 1000 10"],
+    "prevention": ["接入 JVM 内存监控", "缓存设置上限与淘汰策略"],
+    "references": [],
+    "tags": ["java", "内存"]
+  },
+  {
+    "id": "git-non-fast-forward",
+    "title": "Git push 被拒 non-fast-forward",
+    "platform": "unknown",
+    "symptom_text": "git push rejected non-fast-forward fetch first updates were rejected 远程有新提交 推送失败",
+    "error_patterns": ["non-fast-forward", "fetch first", "updates were rejected", "failed to push some refs"],
+    "diagnosis": "远程分支包含本地没有的新提交，直接 push 会被拒（保护远程历史）。",
+    "root_cause_hints": ["多人协作时他人先推了代码", "本地长时间未 pull", "分支被强制变更过历史"],
+    "fix_suggestions": [
+      {"title": "拉取并变基后重推", "description": "保持线性历史（团队约定 rebase 时）", "command": "git pull --rebase origin <分支> && git push origin <分支>"},
+      {"title": "普通合并后重推", "description": "产生 merge commit 的保守做法", "command": "git pull origin <分支> && git push origin <分支>"}
+    ],
+    "debug_commands": ["git log --oneline --graph -10", "git status"],
+    "prevention": ["push 前先 pull --rebase", "开启分支保护避免误推"],
+    "references": [],
+    "tags": ["git", "协作"]
+  },
+  {
+    "id": "gha-permission-403",
+    "title": "GitHub Actions 403 权限不足",
+    "platform": "github-actions",
+    "symptom_text": "github actions 403 Resource not accessible by integration permission denied token 权限 被拒",
+    "error_patterns": ["403", "Resource not accessible by integration", "permission denied", "Bad credentials"],
+    "diagnosis": "工作流使用的 GITHUB_TOKEN 默认权限过窄，无法执行写操作（评论 PR/发 release/推分支）。",
+    "root_cause_hints": ["workflow 未声明 permissions: contents: write", "仓库设置限制了默认 token 权限", "用了组织策略禁止提升权限"],
+    "fix_suggestions": [
+      {"title": "在 workflow 中声明所需权限", "description": "按最小权限声明，示例给写内容权限", "command": "yaml: permissions: { contents: write }"},
+      {"title": "改用 PAT/App Token", "description": "需要跨仓库或更高权限时使用", "command": "uses: actions/checkout@v4 with: { token: ${{ secrets.PAT }} }"}
+    ],
+    "debug_commands": ["gh api repos/:owner/:repo --jq .default_branch"],
+    "prevention": ["workflow 顶层显式声明 permissions", "Secret 定期轮换"],
+    "references": ["https://docs.github.com/actions/security-guides/automatic-token-authentication"],
+    "tags": ["github-actions", "权限"]
+  },
+  {
+    "id": "ts-module-not-found-ts2307",
+    "title": "TypeScript TS2307 找不到模块",
+    "platform": "typescript",
+    "symptom_text": "TS2307 Cannot find module 声明文件 类型定义 编译错误 找不到模块或其相应的类型声明",
+    "error_patterns": ["TS2307", "Cannot find module", "corresponding type declarations"],
+    "diagnosis": "编译器解析不了模块路径：包没装、路径别名没配，或 JS 库缺少 .d.ts 类型声明。",
+    "root_cause_hints": ["依赖未安装或版本不含类型", "tsconfig paths/vite alias 配置缺失", "第三方包无类型，未装 @types/xxx"],
+    "fix_suggestions": [
+      {"title": "安装缺失依赖或类型包", "description": "先装包本体，无类型再补 @types", "command": "npm install <包名> && npm install -D @types/<包名>"},
+      {"title": "声明自定义类型", "description": "为无类型的包写最小声明文件", "command": "echo 'declare module \"<包名>\";' > src/types/<包名>.d.ts"}
+    ],
+    "debug_commands": ["npx tsc --noEmit", "cat tsconfig.json"],
+    "prevention": ["路径别名统一在 tsconfig + 构建工具双处配置", "新装包先检查类型支持"],
+    "references": [],
+    "tags": ["typescript", "编译"]
+  },
+  {
+    "id": "node-heap-oom-build",
+    "title": "Node 构建内存溢出 heap out of memory",
+    "platform": "webpack",
+    "symptom_text": "JavaScript heap out of memory FATAL ERRORReached heap limit Allocation failed 构建崩溃 webpack vite 内存不足",
+    "error_patterns": ["heap out of memory", "heap limit", "Allocation failed", "FATAL ERROR"],
+    "diagnosis": "Node 默认堆上限（约 1.5~4GB）对大项目构建不够用，构建进程 OOM 被杀。",
+    "root_cause_hints": ["构建产物/依赖图过大", "sourcemap 全量生成放大内存", "CI 机器内存本身就小"],
+    "fix_suggestions": [
+      {"title": "调大 Node 堆上限", "description": "按机器内存给 4~8GB", "command": "NODE_OPTIONS=--max-old-space-size=8192 npm run build"},
+      {"title": "关闭非必要开销", "description": "CI 中关 sourcemap、关分析插件", "command": "BUILD_SOURCEMAP=false npm run build"}
+    ],
+    "debug_commands": ["node -e \"console.log(v8.getHeapStatistics().heap_size_limit/1e9)\""],
+    "prevention": ["构建内存纳入 CI 配置管理", "拆分构建粒度"],
+    "references": [],
+    "tags": ["webpack", "内存"]
+  },
+  {
+    "id": "system-permission-denied",
+    "title": "Permission denied 权限拒绝",
+    "platform": "unknown",
+    "symptom_text": "Permission denied Operation not permitted 权限不足 无法访问 EACCES 拒绝访问",
+    "error_patterns": ["Permission denied", "EACCES", "Operation not permitted"],
+    "diagnosis": "进程的有效用户对目标文件/端口/目录没有对应权限。",
+    "root_cause_hints": ["文件 owner/模式不对", "1024 以下特权端口被非 root 进程绑定", "SELinux/AppArmor 拦截"],
+    "fix_suggestions": [
+      {"title": "修正文件权限", "description": "给属主加读写执行位（先确认目标文件归属）", "command": "chmod u+rwx <路径> && chown $USER <路径>"},
+      {"title": "改用非特权端口", "description": "应用监听 1024 以上端口，由反代转发", "command": "PORT=8080 ./app"}
+    ],
+    "debug_commands": ["ls -la <路径>", "id"],
+    "prevention": ["部署账号权限最小化", "服务监听高位端口"],
+    "references": [],
+    "tags": ["linux", "权限"]
+  },
+  {
+    "id": "system-no-space-left",
+    "title": "No space left on device 磁盘满",
+    "platform": "unknown",
+    "symptom_text": "No space left on device 磁盘空间不足 写入失败 ENOSPC 磁盘满 写不进去",
+    "error_patterns": ["No space left on device", "ENOSPC", "disk quota exceeded"],
+    "diagnosis": "目标分区空间（或 inode）耗尽，写入失败；日志/缓存/镜像是最常见元凶。",
+    "root_cause_hints": ["日志无轮转撑满分区", "docker 镜像/卷堆积", "inode 耗尽（海量小文件）而非字节满"],
+    "fix_suggestions": [
+      {"title": "定位大文件并清理", "description": "按大小排序找出占空间目录，确认后删除", "command": "du -xh --max-depth=2 / 2>/dev/null | sort -rh | head -20"},
+      {"title": "清理 docker 悬空资源", "description": "清理无用镜像与构建缓存（不影响在跑容器）", "command": "docker system prune -f"}
+    ],
+    "debug_commands": ["df -h", "df -i", "du -sh /var/log/*"],
+    "prevention": ["logrotate 必配", "监控磁盘水位并告警（80%）"],
+    "references": [],
+    "tags": ["linux", "磁盘"]
+  },
+  {
+    "id": "python-connection-refused",
+    "title": "Python ConnectionRefusedError 连接被拒",
+    "platform": "unknown",
+    "symptom_text": "ConnectionRefusedError Connection refused [Errno 111] 连不上 目标服务拒绝 依赖服务不可达",
+    "error_patterns": ["ConnectionRefusedError", "Connection refused", "Errno 111", "Max retries exceeded"],
+    "diagnosis": "目标 IP 可达但端口无进程监听（或被防火墙 REJECT）：依赖服务没起来、端口错、或容器网络隔离。",
+    "root_cause_hints": ["依赖服务未启动或刚崩溃", "配置里写了 127.0.0.1 但服务在另一容器/主机", "防火墙 REJECT 规则"],
+    "fix_suggestions": [
+      {"title": "先确认服务存活", "description": "本地端口探测", "command": "curl -I http://127.0.0.1:<端口> || systemctl status <服务>"},
+      {"title": "容器内改用服务名访问", "description": "compose 网络中用服务名替代 localhost", "command": "grep -rn \"127.0.0.1\" .env && sed -i 's/127.0.0.1/<服务名>/' .env"}
+    ],
+    "debug_commands": ["ss -tlnp | grep <端口>", "ping <host>"],
+    "prevention": ["依赖服务加健康检查", "连接串集中配置便于审计"],
+    "references": [],
+    "tags": ["python", "网络"]
+  },
+  {
+    "id": "gradle-build-failed-deps",
+    "title": "Gradle/Maven 依赖下载失败构建失败",
+    "platform": "maven",
+    "symptom_text": "Could not resolve dependencies BUILD FAILURE maven gradle 下载失败 timeout 仓库不可达 私服",
+    "error_patterns": ["Could not resolve dependencies", "BUILD FAILURE", "Could not transfer artifact", "Connection timed out"],
+    "diagnosis": "依赖仓库不可达或认证失败：私服地址错、镜像源超时、或内网需要代理。",
+    "root_cause_hints": ["公司私服（Nexus/Artifactory）地址或凭证变更", "公共仓库被墙/超时", "settings.xml 镜像配置错误"],
+    "fix_suggestions": [
+      {"title": "强制刷新并重试", "description": "清缓存快照后重下", "command": "mvn -U clean install"},
+      {"title": "检查私服凭证", "description": "核对 settings.xml 中 server 凭证与仓库地址", "command": "mvn help:effective-settings | grep -A3 <私服id>"}
+    ],
+    "debug_commands": ["curl -I <仓库地址>", "mvn dependency:tree -Dincludes=<冲突包>"],
+    "prevention": ["私服地址与凭证纳入配置管理", "CI 缓存依赖目录"],
+    "references": [],
+    "tags": ["maven", "构建"]
+  }
+]

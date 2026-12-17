@@ -34,3 +34,6 @@ src-tauri/target/
 # Rust 索引文件
 *.loggazer
 .logtail-checkpoints/
+
+# 运行时缓存（语义缓存 / RAG 知识库 Qdrant 持久化目录）
+.cache/
